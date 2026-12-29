@@ -202,18 +202,19 @@ footer{background:var(--k);color:var(--w)}footer.band{padding-block:56px 32px}fo
     e.preventDefault();
     if(b.disabled)return;
     b.disabled=true;b.textContent='Sending…';m.className='';m.textContent='';
+    const slow=setTimeout(()=>{m.className='wait';m.textContent='Still sending. This can take up to a minute, so please keep this page open.'},3000);
     try{
-      const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({
+      const r=await fetch(url,{method:'POST',signal:AbortSignal.timeout(120000),headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({
         name:g('your-name').value,email:g('your-email').value,service:g('service').value,material:g('details').value,
         _replyto:g('your-email').value,_subject:'New website inquiry: '+g('service').value,_template:'table',_honey:g('website').value})});
       const d=await r.json();
       if(!r.ok||String(d.success)!=='true')throw new Error(d.message||'Not sent');
-      f.reset();m.className='ok';m.textContent='Thank you. Your message has been sent, and we’ll reply by email.';
+      clearTimeout(slow);f.reset();m.className='ok';m.textContent='Thank you. Your message has been sent, and we’ll reply by email.';
     }catch(x){
-      console.warn('Form:',x.message);
+      clearTimeout(slow);console.warn('Form:',x.message);
       m.className='bad';m.textContent='Sorry, your message didn’t go through. Please try again, or email support@solixxmediallc.com.';
     }
-    b.disabled=false;b.textContent='Send message';
+    clearTimeout(slow);b.disabled=false;b.textContent='Send message';
   });
 }
 </script>
