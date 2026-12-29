@@ -165,7 +165,7 @@ details{border-bottom:1px solid #d9d3ea}summary{cursor:pointer;list-style:none;d
 #contact{background:var(--l)}#contact .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:36px clamp(28px,5vw,72px)}
 #contact h2+p{margin:18px 0;font-size:19px}form{background:var(--w);border-radius:var(--r);padding:clamp(22px,3vw,38px);display:grid;gap:18px}
 label{font-weight:600;font-size:16px;display:grid;gap:6px}input,select,textarea{font:17px Figtree,"Segoe UI",Arial,sans-serif;width:100%;min-height:50px;padding:12px 14px;border:1px solid #8f86ad;border-radius:12px;background:var(--w);color:var(--k)}textarea{min-height:130px;resize:vertical}
-#msg{font-size:15px;color:var(--m)}@media(max-width:680px){#contact .in{grid-template-columns:minmax(0,1fr)}}
+#msg{font-weight:600}#msg:empty{display:none}.ok{color:#17663a}.bad{color:#b3261e}.fine{font-size:15px;color:var(--m)}.btn:disabled{opacity:.6;cursor:wait}@media(max-width:680px){#contact .in{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="band" id="contact"><div class="in">
   <div><h2>Tell us what you’ve already got</h2><p>A link to one webinar or a few messy notes is enough to begin.</p><p>Or write to us at <a href="mailto:support@solixxmediallc.com"><b>support@solixxmediallc.com</b></a></p></div>
@@ -174,8 +174,10 @@ label{font-weight:600;font-size:16px;display:grid;gap:6px}input,select,textarea{
     <label for="your-email">Email<input id="your-email" type="email" autocomplete="email" required></label>
     <label for="service">What do you need?<select id="service"><option>eBook or lead magnet</option><option>Full-length ghostwritten book</option><option>Emails or newsletter</option><option>Content repurposing</option><option>Not sure yet</option></select></label>
     <label for="details">What material do you have?<textarea id="details" required placeholder="For example: a 40-minute webinar on setting boundaries"></textarea></label>
-    <button class="btn">Write the email</button>
-    <p id="msg" role="status">This opens a ready-to-send email in your mail app.</p>
+    <input id="website" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true" hidden>
+    <button class="btn" id="send">Send message</button>
+    <p id="msg" role="status"></p>
+    <p class="fine">We use your details only to reply to you. Messages are delivered through FormSubmit.</p>
   </form>
 </div></section>
 </main>
@@ -193,13 +195,25 @@ footer{background:var(--k);color:var(--w)}footer.band{padding-block:56px 32px}fo
 
 <script>
 {
-  const g=i=>document.getElementById(i);
-  g('f').addEventListener('submit',e=>{
+  const g=i=>document.getElementById(i),f=g('f'),b=g('send'),m=g('msg');
+  // Messages are delivered to this address by FormSubmit (formsubmit.co).
+  const url='https://formsubmit.co/ajax/support@solixxmediallc.com';
+  f.addEventListener('submit',async e=>{
     e.preventDefault();
-    const s='Project: '+g('service').value;
-    const b='Name: '+g('your-name').value+'\nEmail: '+g('your-email').value+'\nService: '+g('service').value+'\n\n'+g('details').value;
-    location.href='mailto:support@solixxmediallc.com?subject='+encodeURIComponent(s)+'&body='+encodeURIComponent(b);
-    g('msg').textContent='Your email should now be open. Press send there to reach us. If nothing opened, write to support@solixxmediallc.com.';
+    if(b.disabled)return;
+    b.disabled=true;b.textContent='Sending…';m.className='';m.textContent='';
+    try{
+      const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({
+        name:g('your-name').value,email:g('your-email').value,service:g('service').value,material:g('details').value,
+        _replyto:g('your-email').value,_subject:'New website inquiry: '+g('service').value,_template:'table',_honey:g('website').value})});
+      const d=await r.json();
+      if(!r.ok||String(d.success)!=='true')throw new Error(d.message||'Not sent');
+      f.reset();m.className='ok';m.textContent='Thank you. Your message has been sent, and we’ll reply by email.';
+    }catch(x){
+      console.warn('Form:',x.message);
+      m.className='bad';m.textContent='Sorry, your message didn’t go through. Please try again, or email support@solixxmediallc.com.';
+    }
+    b.disabled=false;b.textContent='Send message';
   });
 }
 </script>
